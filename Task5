@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weather App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #2980b9, #6dd5fa);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    .weather-card {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .weather-card img {
+      width: 80px;
+      margin-top: 10px;
+    }
+
+    .weather-card h2 {
+      font-size: 1.6rem;
+      margin: 10px 0;
+      text-transform: capitalize;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      padding: 10px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      width: 200px;
+      max-width: 100%;
+    }
+
+    button {
+      padding: 10px 15px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background-color: #3498db;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    .error {
+      color: #ffdddd;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .circle {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #6dd5fa, #2980b9);
+      margin: 20px auto;
+    }
+
+    @media (max-width: 500px) {
+      input[type="text"] {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌤 Weather App</h1>
+
+  <div class="circle"></div>
+
+  <div class="input-group">
+    <input type="text" id="cityInput" placeholder="Enter city name..." />
+    <button onclick="getWeatherByCity()">Search</button>
+  </div>
+
+  <div class="weather-card" id="weatherCard" style="display: none;">
+    <h2 id="location"></h2>
+    <img id="icon" src="" alt="Weather Icon" />
+    <p id="description"></p>
+    <h3 id="temperature"></h3>
+    <p id="extra"></p>
+  </div>
+
+  <p class="error" id="errorMsg"></p>
+
+  <script>
+    // ✅ Your API key included here
+    const apiKey = '0c5cc33a09756679451b1a16bd943f64';
+
+    function displayWeather(data) {
+      document.getElementById('location').textContent = `${data.name}, ${data.sys.country}`;
+      document.getElementById('description').textContent = data.weather[0].description;
+      document.getElementById('temperature').textContent = `${Math.round(data.main.temp)}°C`;
+      document.getElementById('extra').textContent = `Humidity: ${data.main.humidity}% | Wind: ${data.wind.speed} m/s`;
+      document.getElementById('icon').src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+      document.getElementById('weatherCard').style.display = 'block';
+      document.getElementById('errorMsg').textContent = '';
+    }
+
+    function showError(message) {
+      document.getElementById('errorMsg').textContent = message;
+      document.getElementById('weatherCard').style.display = 'none';
+    }
+
+    function getWeatherByCity() {
+      const city = document.getElementById('cityInput').value.trim();
+      if (!city) return showError("Please enter a city name.");
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric`;
+      fetchWeather(url);
+    }
+
+    function fetchWeather(url) {
+      fetch(url)
+        .then(response => {
+          if (!response.ok) throw new Error("City not found");
+          return response.json();
+        })
+        .then(displayWeather)
+        .catch(err => showError(err.message));
+    }
+
+    // 📍 Auto-fetch user's location on load
+    window.onload = () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+          const { latitude, longitude } = position.coords;
+          const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`;
+          fetchWeather(url);
+        }, () => {
+          showError("Location access denied. Please enter a city.");
+        });
+      } else {
+        showError("Geolocation not supported by your browser.");
+      }
+    };
+  </script>
+</body>
+</html>
